@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بلانر المعلمات — تنظيم الفصول والحضور والدرجات · نسخة بناتي | دخول خاص</title>
+<style>body{margin:0;font-family:Tahoma,Arial;background:#8f3122;color:#fdf3f0;display:grid;place-items:center;min-height:100vh}
+.card{background:#a83c2a;color:#fdf3f0;border-radius:24px;padding:26px;width:min(92vw,420px);box-shadow:0 20px 60px #0008}
+h1{color:#4f6d49;font-size:28px;margin:0 0 6px}input{width:100%;box-sizing:border-box;padding:13px;margin:8px 0;border:1px solid #c97a63;background:#8f3122;color:#fdf3f0;border-radius:12px;font:inherit}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:#4f6d49;color:#ffffff;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+#msg{color:#ffd9d4;min-height:24px}.mut{color:#f9e2d8;font-size:14px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}</style></head>
+<body><div class="card" id="card"><h1>بلانر المعلمات</h1><p class="mut">تنظيم الفصول والحضور والدرجات · نسخة بناتي</p>
+<p class="mut">نسخة خاصة بالمشترية. ادخلي الجيميل اللي اشتريتِ بيه وهيوصلك كود دخول.</p>
+<div id="step1"><label for="email">البريد الإلكتروني</label><input id="email" type="email" placeholder="example@gmail.com" dir="ltr">
+<button onclick="req()">ابعت الكود</button></div>
+<div id="step2" hidden><label for="code">كود الدخول</label><input id="code" inputmode="numeric" maxlength="6" placeholder="كود 6 أرقام">
+<button onclick="ver()">افتح النسخة</button></div><p id="msg" role="status"></p></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycbwZcSVTDyOlcnUbUrZVpuPfVuCaOeLh5VjmsxoqfUIxeCsz0sZL567liRWNGJI2Jm0P/exec';
+let deviceId=localStorage.getItem('noorDevice');
+if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem('noorDevice',deviceId);}
+const $=id=>document.getElementById(id);
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});return r.json();}
+async function req(){$('msg').textContent='';const r=await api({action:'requestOtp',email:$('email').value});
+ if(r.ok){$('step1').hidden=true;$('step2').hidden=false;$('msg').textContent='لو الإيميل مسجل، الكود وصله. راجع البريد والسبام.';}
+ else $('msg').textContent='اتأكد من الإيميل وحاول تاني.';}
+async function ver(){const r=await api({action:'verifyOtp',email:$('email').value,code:$('code').value,deviceId});
+ if(!r.ok){$('msg').textContent={device:'النسخة مربوطة بجهاز تاني. كلم آثر.',not_allowed:'الإيميل ده مش مسجل أو موقوف.',code:'الكود غلط.',expired:'الكود انتهى، اطلب كود جديد.'}[r.error]||'حصلت مشكلة، حاول تاني.';return;}
+ localStorage.setItem('teacherTokenBanati',r.token);openContent(r.key);}
+async function openContent(keyB64){const enc=await(await fetch('content.enc.json')).json();
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(keyB64),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:Uint8Array.from(atob(enc.iv),c=>c.charCodeAt(0))},
+  key,Uint8Array.from(atob(enc.data),c=>c.charCodeAt(0)));
+ const html=new TextDecoder().decode(plain);document.body.innerHTML='';
+ const f=document.createElement('iframe');f.srcdoc=html;document.body.appendChild(f);}
+(async()=>{const t=localStorage.getItem('teacherTokenBanati');if(!t||API.startsWith('PASTE'))return;
+ const r=await api({action:'resume',token:t,deviceId});if(r.ok)openContent(r.key);})();
+</script></body></html>
